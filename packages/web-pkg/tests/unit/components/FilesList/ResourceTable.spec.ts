@@ -654,6 +654,44 @@ describe('ResourceTable', () => {
       )
     })
   })
+  describe('extra columns from extensions', () => {
+    const extension = {
+      id: 'test.metadata-columns',
+      type: 'resourceTableColumn',
+      getColumns: () => [
+        {
+          name: 'md-ctrl-beleg_nr',
+          title: 'Beleg',
+          getValue: (resource: Resource) => `beleg-${resource.id}`
+        },
+        // a column must not replace a built-in field
+        { name: 'size', title: 'Fake size', getValue: () => 'x' }
+      ]
+    }
+    it('renders them after the name and before the status column', () => {
+      const { wrapper } = getMountedWrapper({ extraColumnExtensions: [extension] })
+      const headers = wrapper.findAll('th').map((th) => th.text())
+      const nameIndex = headers.indexOf('Name')
+      expect(headers[nameIndex + 1]).toBe('Beleg')
+      expect(headers[nameIndex + 2]).toBe('Status')
+      expect(headers).not.toContain('Fake size')
+      const cells = wrapper.findAll('.resource-table-extra-column')
+      expect(cells.length).toBe(resourcesWithAllFields.length)
+      expect(cells[0].text()).toBe(`beleg-${resourcesWithAllFields[0].id}`)
+    })
+    it('adds no column without an extension', () => {
+      const { wrapper } = getMountedWrapper()
+      expect(wrapper.findAll('.resource-table-extra-column').length).toBe(0)
+    })
+    it('adds no column to a spaces table', () => {
+      const { wrapper } = getMountedWrapper({
+        extraColumnExtensions: [extension],
+        props: { resourceType: 'space' }
+      })
+      expect(wrapper.findAll('.resource-table-extra-column').length).toBe(0)
+    })
+  })
+
   describe('rename action', () => {
     it('shows if available', () => {
       const { wrapper } = getMountedWrapper()
@@ -672,6 +710,7 @@ describe('ResourceTable', () => {
 
 function getMountedWrapper({
   props = {},
+  extraColumnExtensions = [],
   userContextReady = true,
   addProcessingResources = false,
   canBeOpenedWithSecureView = true,
@@ -686,6 +725,7 @@ function getMountedWrapper({
   hasRenameAction?: boolean
   resources?: Resource[]
   deleteQueue?: string[]
+  extraColumnExtensions?: unknown[]
 } = {}) {
   const capabilities = {
     files: { tags: true }
@@ -697,6 +737,9 @@ function getMountedWrapper({
 
   vi.mocked(useExtensionRegistry).mockReturnValue({
     requestExtensions: vi.fn((extensionPoint) => {
+      if (extensionPoint.id === 'global.files.resource-table-column') {
+        return extraColumnExtensions
+      }
       if (!hasRenameAction || extensionPoint.id !== 'global.files.resource-table-actions') {
         return []
       }

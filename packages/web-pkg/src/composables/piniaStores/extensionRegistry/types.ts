@@ -25,6 +25,7 @@ export type ExtensionType = StringUnionOrAnyString<
   | 'resourceIndicator'
   | 'resourceTransformer'
   | 'sortFieldModifier'
+  | 'resourceTableColumn'
 >
 
 export type Extension = {
@@ -255,6 +256,30 @@ export interface ResourceTransformerExtension extends Extension {
 export interface SortFieldModifierExtension extends Extension {
   type: 'sortFieldModifier'
   modifySortFields(fields: SortField[]): SortField[]
+}
+
+/**
+ * An additional column of the resource table, shown after the name and before
+ * the status column. The value is plain text, e.g. a metadata value read from
+ * `resource.extraProps`.
+ */
+export interface ResourceTableColumn {
+  /** unique field name; a sort field of the same name (sortFieldModifier) makes the column sortable */
+  name: string
+  title: string
+  getValue: (resource: Resource) => string
+  sortable?: boolean
+  alignH?: 'left' | 'center' | 'right'
+}
+
+export interface ResourceTableColumnExtension extends Extension {
+  type: 'resourceTableColumn'
+  /**
+   * Return the additional columns for the listed resources (all from the
+   * same folder / listing). Return void/empty if this extension has no
+   * columns for them.
+   */
+  getColumns: (context: { resources: Resource[]; space?: SpaceResource }) => ResourceTableColumn[] | void
 }
 
 export interface ResourceIndicatorExtension extends Extension {

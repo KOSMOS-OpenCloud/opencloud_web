@@ -2,6 +2,7 @@ import {
   CustomComponentExtension,
   ExtensionPoint,
   ResourceIndicatorExtension,
+  ResourceTableColumnExtension,
   ResourceTransformerExtension,
   SortFieldModifierExtension
 } from './composables'
@@ -31,13 +32,20 @@ export const sortFieldModifierExtensionPoint: ExtensionPoint<SortFieldModifierEx
   multiple: true
 }
 
+export const resourceTableColumnExtensionPoint: ExtensionPoint<ResourceTableColumnExtension> = {
+  id: 'global.files.resource-table-column',
+  extensionType: 'resourceTableColumn',
+  multiple: true
+}
+
 export const extensionPoints = () => {
   return computed<ExtensionPoint<any>[]>(() => {
     return [
       fileSideBarSpaceDetailsTableExtensionPoint,
       resourceIndicatorExtensionPoint,
       resourceTransformerExtensionPoint,
-      sortFieldModifierExtensionPoint
+      sortFieldModifierExtensionPoint,
+      resourceTableColumnExtensionPoint
     ]
   })
 }

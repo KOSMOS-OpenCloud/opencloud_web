@@ -166,6 +166,13 @@
         + {{ item.tags.length - 2 }}
       </oc-tag>
     </template>
+    <template v-for="column in extraColumns" :key="column.name" #[column.name]="{ item }">
+      <span
+        class="resource-table-extra-column truncate"
+        :data-column="column.name"
+        v-text="column.getValue(item)"
+      />
+    </template>
     <template #manager="{ item }">
       <slot name="manager" :resource="item" />
     </template>
@@ -321,6 +328,8 @@ import { formatDateFromJSDate, formatRelativeDateFromJSDate } from '../../helper
 import ContextMenuQuickAction from '../ContextActions/ContextMenuQuickAction.vue'
 import { useInterceptModifierClick } from '../../composables/keyboardActions'
 import { determineResourceTableSortFields } from '../../helpers/ui/resourceTable'
+import { resourceTableColumnExtensionPoint } from '../../extensionPoints'
+import { ResourceTableColumn } from '../../composables/piniaStores/extensionRegistry/types'
 import { FileActionOptions } from '../../composables/actions'
 import { createLocationCommon } from '../../router'
 import get from 'lodash-es/get'
@@ -469,6 +478,44 @@ const resourceTableActions = computed(() =>
 const contextMenuDrops = ref<Record<string, ComponentPublicInstance<typeof OcDrop>>>({})
 
 const getTagToolTip = (tag: string) => $gettext(`Search for tag %{tag}`, { tag })
+
+// additional columns from extensions (e.g. metadata of the documents), shown
+// after the name and before the status column; file listings only
+const extraColumns = computed<ResourceTableColumn[]>(() => {
+  if (resourceType !== 'file' || resources.length === 0) {
+    return []
+  }
+  const builtInNames = new Set([
+    'select',
+    'name',
+    'manager',
+    'members',
+    'totalQuota',
+    'usedQuota',
+    'remainingQuota',
+    'indicators',
+    'size',
+    'syncEnabled',
+    'tags',
+    'sharedBy',
+    'sharedWith',
+    'mdate',
+    'sdate',
+    'ddate',
+    'actions'
+  ])
+  const columns: ResourceTableColumn[] = []
+  for (const extension of requestExtensions(resourceTableColumnExtensionPoint)) {
+    for (const column of extension.getColumns({ resources, space }) || []) {
+      if (!column?.name || builtInNames.has(column.name)) {
+        continue
+      }
+      builtInNames.add(column.name)
+      columns.push(column)
+    }
+  }
+  return columns
+})
 
 const fields = computed(() => {
   if (resources.length === 0) {
@@ -652,6 +699,21 @@ const fields = computed(() => {
         return field
       })
   )
+  if (unref(extraColumns).length) {
+    const extraFields = unref(extraColumns).map(
+      (column): FieldType => ({
+        name: column.name,
+        title: column.title,
+        type: 'slot',
+        wrap: 'truncate',
+        ...(column.alignH && { alignH: column.alignH }),
+        ...(column.sortable && { sortable: true })
+      })
+    )
+    const statusIndex = fields.findIndex((field) => field.name === 'indicators')
+    const nameIndex = fields.findIndex((field) => field.name === 'name')
+    fields.splice(statusIndex >= 0 ? statusIndex : nameIndex + 1, 0, ...extraFields)
+  }
   if (hasActions) {
     fields.push({
       name: 'actions',
