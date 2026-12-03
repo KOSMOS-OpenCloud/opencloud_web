@@ -168,8 +168,9 @@
     </template>
     <template v-for="column in extraColumns" :key="column.name" #[column.name]="{ item }">
       <span
-        class="resource-table-extra-column truncate"
+        class="resource-table-extra-column inline-block max-w-52 truncate align-middle"
         :data-column="column.name"
+        :title="column.getValue(item)"
         v-text="column.getValue(item)"
       />
     </template>
@@ -705,7 +706,9 @@ const fields = computed(() => {
         name: column.name,
         title: column.title,
         type: 'slot',
-        wrap: 'truncate',
+        // as wide as the content; the cell content limits itself (max width, ellipsis, full value as title)
+        width: 'shrink',
+        wrap: 'nowrap',
         ...(column.alignH && { alignH: column.alignH }),
         ...(column.sortable && { sortable: true })
       })

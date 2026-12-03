@@ -679,6 +679,17 @@ describe('ResourceTable', () => {
       expect(cells.length).toBe(resourcesWithAllFields.length)
       expect(cells[0].text()).toBe(`beleg-${resourcesWithAllFields[0].id}`)
     })
+    it('sizes the column by its content and cuts long values with the full value as title', () => {
+      const { wrapper } = getMountedWrapper({ extraColumnExtensions: [extension] })
+      const cell = wrapper.find('.resource-table-extra-column')
+      expect(cell.classes()).toEqual(
+        expect.arrayContaining(['inline-block', 'truncate', 'max-w-52'])
+      )
+      expect(cell.attributes('title')).toBe(`beleg-${resourcesWithAllFields[0].id}`)
+      const tableCell = cell.element.closest('td')
+      expect(tableCell.classList.contains('w-px')).toBe(true)
+      expect(tableCell.classList.contains('max-w-0')).toBe(false)
+    })
     it('adds no column without an extension', () => {
       const { wrapper } = getMountedWrapper()
       expect(wrapper.findAll('.resource-table-extra-column').length).toBe(0)
