@@ -7,6 +7,7 @@ export const mimeTypes = [
   'audio/opus',
   'audio/wav',
   'audio/webm',
+  'audio/x-aac',
   'audio/x-flac',
   'audio/x-m4a',
   'audio/x-wav',
