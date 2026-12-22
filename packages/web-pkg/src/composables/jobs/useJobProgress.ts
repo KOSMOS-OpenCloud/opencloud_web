@@ -3,6 +3,13 @@ import { useJobService, Job } from './useJobService'
 import { useMessages } from '../piniaStores/messages'
 import { addActiveJob, removeActiveJob } from './activeJobs'
 
+// Jobs, die ein Tab selbst begleitet: dort meldet die Abfrage das Ende, das job-finished-Event zeigt keine zweite Meldung
+const locallyPolledJobIds = new Set<string>()
+
+export function isJobPolledLocally(jobId: string): boolean {
+  return locallyPolledJobIds.has(jobId)
+}
+
 export const useJobProgress = () => {
   const jobService = useJobService()
   const messageStore = useMessages()
@@ -11,6 +18,7 @@ export const useJobProgress = () => {
   const pollJob = (jobId: string, onComplete?: (job: Job) => void) => {
     if (activePolls.value.has(jobId)) return
     addActiveJob(jobId)
+    locallyPolledJobIds.add(jobId)
 
     const interval = setInterval(async () => {
       try {
@@ -41,6 +49,8 @@ export const useJobProgress = () => {
         }
       } catch {
         stopPolling(jobId)
+        // das Ende meldet dann das job-finished-Event
+        locallyPolledJobIds.delete(jobId)
       }
     }, 2000)
 
@@ -68,6 +78,7 @@ export const useJobProgress = () => {
   onUnmounted(() => {
     for (const [jobId] of activePolls.value) {
       stopPolling(jobId)
+      locallyPolledJobIds.delete(jobId)
     }
   })
 

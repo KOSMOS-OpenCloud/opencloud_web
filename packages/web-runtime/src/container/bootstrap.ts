@@ -1114,12 +1114,11 @@ export const registerSSEEventListeners = ({
     })
   )
 
+  // eigenes Schema statt sseEventWrapper: das gemeinsame eventSchema verwirft die Felder des Jobs
   clientService.sseAuthenticated.addEventListener(MESSAGE_TYPE.JOB_FINISHED, (msg) =>
-    sseEventWrapper({
-      topic: MESSAGE_TYPE.JOB_FINISHED,
+    onSSEJobFinishedEvent({
       msg,
-      ...sseEventWrapperOptions,
-      method: onSSEJobFinishedEvent
+      ...sseEventWrapperOptions
     })
   )
 
